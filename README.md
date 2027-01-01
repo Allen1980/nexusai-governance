@@ -2,6 +2,10 @@
 
 **The model can propose an answer. It cannot approve a test result.**
 
+[![Live Demo on Hugging Face](https://img.shields.io/badge/Live%20Demo-Hugging%20Face-FFD21E?style=for-the-badge)](https://huggingface.co/spaces/Allen20261230/nexusai-governance)
+
+Change a citation and see why a matching quote cannot prove a test passed. This browser demo uses synthetic data and runs without live inference.
+
 NexusAI is an experimental Python framework for evidence-based software assurance with local LLM inference, independent citation validation and explicit execution boundaries.
 
 ## Why this exists
