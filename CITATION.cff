@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using this metadata."
+title: "NexusAI Governance"
+type: software
+authors:
+  - alias: Allen1980
+repository-code: "https://github.com/Allen1980/nexusai-governance"
+license: Apache-2.0
+version: "0.1.0-rc.1"
+date-released: 2027-01-01
