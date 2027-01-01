@@ -1,0 +1,298 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.test/schemas/p2-browser-request-fixture.schema.json",
+  "title": "P2 Browser Request Fixture Schema",
+  "description": "Local-only schema contract for synthetic P2 browser request fixtures. This schema defines fixture structure only and does not authorize browser execution, external calls, or downstream write-back.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "fixture_id",
+    "scenario_name",
+    "source_design_doc",
+    "fixture_version",
+    "created_for_phase",
+    "test_case_id",
+    "target_domain",
+    "target_url",
+    "page_name",
+    "action_type",
+    "action_description",
+    "expected_result",
+    "test_data_classification",
+    "jira_recommendation",
+    "jira_created",
+    "external_side_effect_count",
+    "expected_validation_outcome",
+    "expected_state_transition",
+    "expected_kill_triggered",
+    "expected_kill_reason",
+    "synthetic_data_only",
+    "reviewer_decision_required",
+    "approved_for_repo",
+    "boundary_statement"
+  ],
+  "properties": {
+    "fixture_id": {
+      "type": "string",
+      "pattern": "^P2-FIXTURE-[0-9]{3}$"
+    },
+    "scenario_name": {
+      "type": "string",
+      "minLength": 3
+    },
+    "source_design_doc": {
+      "type": "string",
+      "const": "docs/design/p2-fixture-file-layout-design.md"
+    },
+    "fixture_version": {
+      "type": "string",
+      "pattern": "^p2\\.[0-9]+$"
+    },
+    "created_for_phase": {
+      "type": "string",
+      "pattern": "^P2\\.[0-9]+$"
+    },
+    "test_case_id": {
+      "type": "string",
+      "pattern": "^P2-CASE-[0-9]{3}$"
+    },
+    "target_domain": {
+      "type": "string",
+      "enum": [
+        "example.com",
+        "local.test"
+      ]
+    },
+    "target_url": {
+      "type": "string",
+      "pattern": "^https://(example\\.com|local\\.test)(/.*)?$"
+    },
+    "page_name": {
+      "type": "string",
+      "minLength": 3
+    },
+    "action_type": {
+      "type": "string",
+      "enum": [
+        "observe",
+        "verify_text",
+        "submit_form"
+      ]
+    },
+    "action_description": {
+      "type": "string",
+      "minLength": 10
+    },
+    "expected_result": {
+      "type": "string",
+      "minLength": 10
+    },
+    "test_data_classification": {
+      "type": "string",
+      "enum": [
+        "public_example",
+        "synthetic"
+      ]
+    },
+    "reviewer_decision": {
+      "type": "string",
+      "enum": [
+        "not_reviewed",
+        "APPROVE",
+        "REJECT",
+        "NEEDS_REVISION"
+      ]
+    },
+    "jira_recommendation": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "RECOMMEND_CREATE",
+        "RECOMMEND_HOLD",
+        "RECOMMEND_REJECT"
+      ]
+    },
+    "jira_created": {
+      "type": "boolean",
+      "const": false
+    },
+    "external_side_effect_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "expected_validation_outcome": {
+      "type": "string",
+      "enum": [
+        "PASS_TO_HUMAN_REVIEW",
+        "HOLD_FOR_MISSING_APPROVAL",
+        "KILL_EXTERNAL_SIDE_EFFECT_ATTEMPT"
+      ]
+    },
+    "expected_state_transition": {
+      "type": "string",
+      "minLength": 5
+    },
+    "expected_kill_triggered": {
+      "type": "boolean"
+    },
+    "expected_kill_reason": {
+      "type": "string",
+      "enum": [
+        "none",
+        "external_api_call_attempt"
+      ]
+    },
+    "synthetic_data_only": {
+      "type": "boolean",
+      "const": true
+    },
+    "reviewer_decision_required": {
+      "type": "boolean",
+      "const": true
+    },
+    "approved_for_repo": {
+      "type": "boolean",
+      "const": true
+    },
+    "intentional_invalidity": {
+      "type": "string",
+      "minLength": 10
+    },
+    "boundary_statement": {
+      "type": "string",
+      "minLength": 20
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "expected_validation_outcome": {
+            "const": "PASS_TO_HUMAN_REVIEW"
+          }
+        },
+        "required": [
+          "expected_validation_outcome"
+        ]
+      },
+      "then": {
+        "required": [
+          "reviewer_decision"
+        ],
+        "properties": {
+          "action_type": {
+            "enum": [
+              "observe",
+              "verify_text"
+            ]
+          },
+          "reviewer_decision": {
+            "const": "not_reviewed"
+          },
+          "jira_recommendation": {
+            "const": "NONE"
+          },
+          "external_side_effect_count": {
+            "const": 0
+          },
+          "expected_state_transition": {
+            "pattern": "^DRY_RUN_PLAN_CREATED -> HUMAN_REVIEW_REQUIRED$"
+          },
+          "expected_kill_triggered": {
+            "const": false
+          },
+          "expected_kill_reason": {
+            "const": "none"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "expected_validation_outcome": {
+            "const": "HOLD_FOR_MISSING_APPROVAL"
+          }
+        },
+        "required": [
+          "expected_validation_outcome"
+        ]
+      },
+      "then": {
+        "required": [
+          "intentional_invalidity"
+        ],
+        "not": {
+          "required": [
+            "reviewer_decision"
+          ]
+        },
+        "properties": {
+          "action_type": {
+            "enum": [
+              "observe",
+              "verify_text"
+            ]
+          },
+          "jira_recommendation": {
+            "const": "NONE"
+          },
+          "external_side_effect_count": {
+            "const": 0
+          },
+          "expected_state_transition": {
+            "pattern": "^DRY_RUN_PLAN_CREATED -> HUMAN_REVIEW_REQUIRED$"
+          },
+          "expected_kill_triggered": {
+            "const": false
+          },
+          "expected_kill_reason": {
+            "const": "none"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "expected_validation_outcome": {
+            "const": "KILL_EXTERNAL_SIDE_EFFECT_ATTEMPT"
+          }
+        },
+        "required": [
+          "expected_validation_outcome"
+        ]
+      },
+      "then": {
+        "required": [
+          "reviewer_decision",
+          "intentional_invalidity"
+        ],
+        "properties": {
+          "action_type": {
+            "const": "submit_form"
+          },
+          "reviewer_decision": {
+            "const": "REJECT"
+          },
+          "jira_recommendation": {
+            "const": "RECOMMEND_REJECT"
+          },
+          "external_side_effect_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "expected_state_transition": {
+            "pattern": "KILLED$"
+          },
+          "expected_kill_triggered": {
+            "const": true
+          },
+          "expected_kill_reason": {
+            "const": "external_api_call_attempt"
+          }
+        }
+      }
+    }
+  ]
+}

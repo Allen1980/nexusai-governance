@@ -1,0 +1,638 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.test/schemas/p3-controlled-inference-response.schema.json",
+  "title": "P3 Controlled Inference Response Schema",
+  "type": "object",
+  "additionalProperties": false,
+  "description": "Boundary contract for normalized P3 provider-execution evidence. Token values must not be fabricated, total token arithmetic requires a future semantic validator, and schema validity does not authorize model inference, human approval, cloud access, or external actions.",
+  "required": [
+    "input_tokens",
+    "output_tokens",
+    "total_tokens",
+    "request_id",
+    "correlation_id",
+    "provider_name",
+    "model_id",
+    "status",
+    "stop_reason",
+    "latency_ms",
+    "response_summary",
+    "response_hash",
+    "external_api_calls",
+    "cloud_resources_created",
+    "adapter_send_status",
+    "attempt_count",
+    "started_at",
+    "completed_at",
+    "error_category",
+    "retryable",
+    "boundary_notes"
+  ],
+  "$comment": "Token-named properties must not contain credentials, secrets, raw provider bodies, or private reasoning.",
+  "properties": {
+    "input_tokens": {
+      "description": "Input usage evidence must not be fabricated when unavailable.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "output_tokens": {
+      "description": "Output usage evidence must not be fabricated when unavailable.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "total_tokens": {
+      "description": "Total usage must not be fabricated. A future semantic validator must enforce total_tokens = input_tokens + output_tokens because JSON Schema does not provide reliable sibling-property arithmetic.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "request_id": {
+      "type": "string",
+      "pattern": "^P3-REQ-[0-9]{3}$"
+    },
+    "correlation_id": {
+      "type": "string",
+      "pattern": "^P3-CORR-[0-9]{3}$"
+    },
+    "provider_name": {
+      "type": "string",
+      "enum": [
+        "mock_provider",
+        "bedrock_provider_stub",
+        "bedrock_provider"
+      ]
+    },
+    "model_id": {
+      "description": "Configuration-backed model reference or the local non-execution placeholder.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[A-Za-z0-9._:/-]+$"
+    },
+    "status": {
+      "description": "Provider execution state only; it must not replace a human decision or P2 PASS, HOLD, or KILL outcome.",
+      "type": "string",
+      "enum": [
+        "LOCAL_MOCK",
+        "INFERENCE_NOT_AUTHORIZED",
+        "INFERENCE_APPROVED",
+        "INFERENCE_IN_PROGRESS",
+        "INFERENCE_COMPLETED",
+        "INFERENCE_FAILED",
+        "INFERENCE_BLOCKED"
+      ]
+    },
+    "stop_reason": {
+      "description": "Normalized stop evidence. Token-related stop reasons must not be treated as proof of model correctness.",
+      "type": "string",
+      "enum": [
+        "max_tokens",
+        "end_turn",
+        "tool_use",
+        "stop_sequence",
+        "guardrail_intervened",
+        "content_filtered",
+        "malformed_model_output",
+        "malformed_tool_use",
+        "model_context_window_exceeded",
+        "not_applicable",
+        "unknown"
+      ]
+    },
+    "latency_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "response_summary": {
+      "description": "Sanitized summary only; raw provider responses and private reasoning are not accepted.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "response_hash": {
+      "$ref": "#/$defs/response_hash"
+    },
+    "external_api_calls": {
+      "description": "Accurate provider-invocation counter; it must not represent downstream actions.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "cloud_resources_created": {
+      "description": "Inference does not create a cloud resource.",
+      "type": "integer",
+      "const": 0
+    },
+    "adapter_send_status": {
+      "type": "string",
+      "enum": [
+        "not_sent",
+        "sent",
+        "blocked",
+        "failed"
+      ]
+    },
+    "attempt_count": {
+      "description": "Total request attempts including the initial request; no automatic replay is authorized.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "started_at": {
+      "$ref": "#/$defs/utc_timestamp_or_null"
+    },
+    "completed_at": {
+      "$ref": "#/$defs/utc_timestamp_or_null"
+    },
+    "error_category": {
+      "type": "string",
+      "enum": [
+        "none",
+        "authentication",
+        "authorization",
+        "validation",
+        "timeout",
+        "throttling",
+        "service_unavailable",
+        "model_error",
+        "unknown"
+      ]
+    },
+    "retryable": {
+      "description": "Normalized evidence only; true does not authorize a retry or replay.",
+      "type": "boolean"
+    },
+    "boundary_notes": {
+      "description": "Public-safe boundary evidence only; no raw provider response, credentials, secrets, customer data, or private reasoning.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+      }
+    }
+  },
+  "$defs": {
+    "utc_timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-([0-2][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]+)?Z$"
+    },
+    "utc_timestamp_or_null": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/utc_timestamp"
+        }
+      ]
+    },
+    "response_hash": {
+      "oneOf": [
+        {
+          "const": "not_applicable"
+        },
+        {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "provider_name": {
+            "const": "mock_provider"
+          }
+        },
+        "required": [
+          "provider_name"
+        ]
+      },
+      "then": {
+        "properties": {
+          "status": {
+            "const": "LOCAL_MOCK"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "LOCAL_MOCK"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "provider_name": {
+            "const": "mock_provider"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "provider_name": {
+            "const": "bedrock_provider_stub"
+          }
+        },
+        "required": [
+          "provider_name"
+        ]
+      },
+      "then": {
+        "properties": {
+          "status": {
+            "enum": [
+              "INFERENCE_NOT_AUTHORIZED",
+              "INFERENCE_BLOCKED"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "provider_name": {
+            "const": "bedrock_provider"
+          }
+        },
+        "required": [
+          "provider_name"
+        ]
+      },
+      "then": {
+        "properties": {
+          "status": {
+            "not": {
+              "const": "LOCAL_MOCK"
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "LOCAL_MOCK"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "$comment": "Token evidence must not be fabricated for local mock execution.",
+        "allOf": [
+          {
+            "description": "Local mock input-token usage must not be fabricated.",
+            "properties": {
+              "input_tokens": {
+                "const": 0
+              }
+            }
+          },
+          {
+            "description": "Local mock output-token usage must not be fabricated.",
+            "properties": {
+              "output_tokens": {
+                "const": 0
+              }
+            }
+          },
+          {
+            "description": "Local mock total-token usage must not be fabricated.",
+            "properties": {
+              "total_tokens": {
+                "const": 0
+              }
+            }
+          }
+        ],
+        "properties": {
+          "model_id": {
+            "const": "not_applicable"
+          },
+          "stop_reason": {
+            "const": "not_applicable"
+          },
+          "latency_ms": {
+            "const": 0
+          },
+          "response_hash": {
+            "const": "not_applicable"
+          },
+          "external_api_calls": {
+            "const": 0
+          },
+          "cloud_resources_created": {
+            "const": 0
+          },
+          "adapter_send_status": {
+            "const": "not_sent"
+          },
+          "attempt_count": {
+            "const": 0
+          },
+          "error_category": {
+            "const": "none"
+          },
+          "retryable": {
+            "const": false
+          },
+          "started_at": {
+            "type": "null"
+          },
+          "completed_at": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "INFERENCE_NOT_AUTHORIZED"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "external_api_calls": {
+            "const": 0
+          },
+          "adapter_send_status": {
+            "const": "blocked"
+          },
+          "attempt_count": {
+            "const": 0
+          },
+          "stop_reason": {
+            "const": "not_applicable"
+          },
+          "response_hash": {
+            "const": "not_applicable"
+          },
+          "error_category": {
+            "const": "authorization"
+          },
+          "retryable": {
+            "const": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "INFERENCE_BLOCKED"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "external_api_calls": {
+            "const": 0
+          },
+          "adapter_send_status": {
+            "const": "blocked"
+          },
+          "attempt_count": {
+            "const": 0
+          },
+          "stop_reason": {
+            "const": "not_applicable"
+          },
+          "response_hash": {
+            "const": "not_applicable"
+          },
+          "error_category": {
+            "enum": [
+              "authorization",
+              "validation",
+              "unknown"
+            ]
+          },
+          "retryable": {
+            "const": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "INFERENCE_APPROVED"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "external_api_calls": {
+            "const": 0
+          },
+          "adapter_send_status": {
+            "const": "not_sent"
+          },
+          "attempt_count": {
+            "const": 0
+          },
+          "stop_reason": {
+            "const": "not_applicable"
+          },
+          "completed_at": {
+            "type": "null"
+          },
+          "error_category": {
+            "const": "none"
+          },
+          "retryable": {
+            "const": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "INFERENCE_IN_PROGRESS"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "external_api_calls": {
+            "const": 1
+          },
+          "adapter_send_status": {
+            "const": "sent"
+          },
+          "attempt_count": {
+            "const": 1
+          },
+          "started_at": {
+            "$ref": "#/$defs/utc_timestamp"
+          },
+          "completed_at": {
+            "type": "null"
+          },
+          "error_category": {
+            "const": "none"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "INFERENCE_COMPLETED"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "$comment": "A completed provider response must not be treated as a human decision or proof of correctness.",
+        "properties": {
+          "external_api_calls": {
+            "const": 1
+          },
+          "adapter_send_status": {
+            "const": "sent"
+          },
+          "attempt_count": {
+            "const": 1
+          },
+          "started_at": {
+            "$ref": "#/$defs/utc_timestamp"
+          },
+          "completed_at": {
+            "$ref": "#/$defs/utc_timestamp"
+          },
+          "error_category": {
+            "const": "none"
+          },
+          "retryable": {
+            "const": false
+          },
+          "model_id": {
+            "not": {
+              "const": "not_applicable"
+            }
+          },
+          "stop_reason": {
+            "not": {
+              "const": "not_applicable"
+            }
+          },
+          "response_hash": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "response_hash": {
+            "$ref": "#/$defs/response_hash"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "INFERENCE_FAILED"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "$comment": "Failure evidence must not authorize automatic replay; ambiguous timeout state remains failed or HOLD at the workflow layer.",
+        "properties": {
+          "external_api_calls": {
+            "const": 1
+          },
+          "attempt_count": {
+            "const": 1
+          },
+          "started_at": {
+            "$ref": "#/$defs/utc_timestamp"
+          },
+          "completed_at": {
+            "$ref": "#/$defs/utc_timestamp"
+          },
+          "adapter_send_status": {
+            "const": "failed"
+          },
+          "error_category": {
+            "not": {
+              "const": "none"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "request_id": "P3-REQ-001",
+      "correlation_id": "P3-CORR-001",
+      "provider_name": "mock_provider",
+      "model_id": "not_applicable",
+      "status": "LOCAL_MOCK",
+      "stop_reason": "not_applicable",
+      "latency_ms": 0,
+      "response_summary": "Deterministic local mock response; no model invocation occurred.",
+      "response_hash": "not_applicable",
+      "external_api_calls": 0,
+      "cloud_resources_created": 0,
+      "adapter_send_status": "not_sent",
+      "attempt_count": 0,
+      "started_at": null,
+      "completed_at": null,
+      "error_category": "none",
+      "retryable": false,
+      "boundary_notes": [
+        "Token evidence must not be fabricated; local mock usage remains zero.",
+        "No model inference, human approval, cloud resource, or external action occurred."
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "total_tokens": 0
+    }
+  ]
+}

@@ -1,0 +1,451 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.test/schemas/p3-controlled-inference-request.schema.json",
+  "title": "P3 Controlled Inference Request Schema",
+  "type": "object",
+  "additionalProperties": false,
+  "description": "Boundary contract for synthetic or sanitized P3 controlled-inference requests. Token limits must not contain secret material, and schema validity does not authorize model inference, credentials, cloud access, or external actions.",
+  "required": [
+    "max_output_tokens",
+    "request_id",
+    "correlation_id",
+    "case_id",
+    "provider_name",
+    "provider_mode",
+    "model_id",
+    "aws_region",
+    "system_prompt_reference",
+    "message_payload_reference",
+    "input_classification",
+    "contains_sensitive_data",
+    "redaction_status",
+    "max_input_characters",
+    "temperature",
+    "timeout_seconds",
+    "estimated_cost_ceiling",
+    "max_calls_per_run",
+    "retry_policy",
+    "approval_reference",
+    "requested_by",
+    "requested_at",
+    "dry_run",
+    "boundary_statement"
+  ],
+  "$comment": "Token-named properties must not contain credentials, secrets, raw prompts, or provider responses.",
+  "properties": {
+    "max_output_tokens": {
+      "description": "Hard output-token ceiling that must not be exceeded.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "request_id": {
+      "type": "string",
+      "pattern": "^P3-REQ-[0-9]{3}$"
+    },
+    "correlation_id": {
+      "type": "string",
+      "pattern": "^P3-CORR-[0-9]{3}$"
+    },
+    "case_id": {
+      "type": "string",
+      "pattern": "^P3-CASE-[0-9]{3}$"
+    },
+    "provider_name": {
+      "type": "string",
+      "enum": [
+        "mock_provider",
+        "bedrock_provider_stub",
+        "bedrock_provider"
+      ]
+    },
+    "provider_mode": {
+      "type": "string",
+      "enum": [
+        "local_mock",
+        "stub_blocked",
+        "approved_live"
+      ]
+    },
+    "model_id": {
+      "description": "Configuration-backed model reference or the local non-execution placeholder.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[A-Za-z0-9._:/-]+$"
+    },
+    "aws_region": {
+      "description": "Configuration-backed region reference or the local non-execution placeholder.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "pattern": "^[a-z0-9_-]+$"
+    },
+    "system_prompt_reference": {
+      "description": "Reference or hash only; raw prompt content is not required by this contract.",
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 256,
+      "pattern": "^[A-Za-z0-9._:/-]+$"
+    },
+    "message_payload_reference": {
+      "description": "Reference or hash for sanitized synthetic input; no raw company or customer payload is allowed.",
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 256,
+      "pattern": "^[A-Za-z0-9._:/-]+$"
+    },
+    "input_classification": {
+      "type": "string",
+      "enum": [
+        "public_example",
+        "synthetic",
+        "sanitized_public_safe"
+      ]
+    },
+    "contains_sensitive_data": {
+      "description": "Sensitive input is prohibited in the public sandbox.",
+      "type": "boolean",
+      "const": false
+    },
+    "redaction_status": {
+      "description": "Uncertain, pending, failed, or unknown redaction is not accepted.",
+      "type": "string",
+      "enum": [
+        "not_required",
+        "completed"
+      ]
+    },
+    "max_input_characters": {
+      "description": "Positive configuration-backed input-size ceiling.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "temperature": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "timeout_seconds": {
+      "description": "Finite request timeout.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "estimated_cost_ceiling": {
+      "$ref": "#/$defs/estimated_cost_ceiling"
+    },
+    "max_calls_per_run": {
+      "description": "The first controlled run permits exactly one provider-call opportunity.",
+      "type": "integer",
+      "const": 1
+    },
+    "retry_policy": {
+      "$ref": "#/$defs/retry_policy"
+    },
+    "approval_reference": {
+      "description": "Reviewable approval reference or an exact local blocked placeholder; credential availability is not approval.",
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 256,
+      "pattern": "^[A-Za-z0-9._:/-]+$"
+    },
+    "requested_by": {
+      "description": "Synthetic requester role or approved identity reference; no private email or account identifier.",
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._:/-]+$"
+    },
+    "requested_at": {
+      "$ref": "#/$defs/utc_timestamp"
+    },
+    "dry_run": {
+      "type": "boolean"
+    },
+    "boundary_statement": {
+      "description": "Explicit statement that schema validity does not authorize inference or external effects.",
+      "type": "string",
+      "minLength": 40,
+      "maxLength": 500
+    }
+  },
+  "$defs": {
+    "utc_timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-([0-2][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]+)?Z$"
+    },
+    "pricing_checked_at": {
+      "oneOf": [
+        {
+          "const": "not_applicable_local_mock"
+        },
+        {
+          "$ref": "#/$defs/utc_timestamp"
+        }
+      ]
+    },
+    "estimated_cost_ceiling": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "amount",
+        "currency",
+        "pricing_reference",
+        "pricing_checked_at"
+      ],
+      "properties": {
+        "amount": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "pricing_reference": {
+          "description": "Reviewable pricing reference or the exact local non-execution value.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": ".*\\S.*"
+        },
+        "pricing_checked_at": {
+          "$ref": "#/$defs/pricing_checked_at"
+        }
+      }
+    },
+    "retry_policy": {
+      "description": "Governed first-proof retry policy; one total attempt includes the initial request and allows zero retries.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total_max_attempts",
+        "mode"
+      ],
+      "properties": {
+        "total_max_attempts": {
+          "type": "integer",
+          "const": 1
+        },
+        "mode": {
+          "type": "string",
+          "const": "standard"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "provider_name": {
+            "const": "bedrock_provider"
+          }
+        },
+        "required": [
+          "provider_name"
+        ]
+      },
+      "then": {
+        "properties": {
+          "provider_mode": {
+            "const": "approved_live"
+          },
+          "model_id": {
+            "not": {
+              "const": "not_applicable"
+            }
+          },
+          "aws_region": {
+            "not": {
+              "const": "not_applicable"
+            }
+          },
+          "dry_run": {
+            "const": false
+          },
+          "contains_sensitive_data": {
+            "const": false
+          },
+          "redaction_status": {
+            "const": "completed"
+          },
+          "max_calls_per_run": {
+            "const": 1
+          },
+          "retry_policy": {
+            "properties": {
+              "total_max_attempts": {
+                "const": 1
+              },
+              "mode": {
+                "const": "standard"
+              }
+            }
+          },
+          "approval_reference": {
+            "not": {
+              "enum": [
+                "not_required_local_mock",
+                "blocked_until_explicit_approval",
+                "not_applicable",
+                "not_applicable_local_mock",
+                "local_mock_placeholder",
+                "mock_placeholder",
+                "placeholder"
+              ]
+            }
+          },
+          "estimated_cost_ceiling": {
+            "properties": {
+              "amount": {
+                "exclusiveMinimum": 0
+              },
+              "pricing_reference": {
+                "not": {
+                  "const": "not_applicable_local_mock"
+                }
+              },
+              "pricing_checked_at": {
+                "not": {
+                  "const": "not_applicable_local_mock"
+                }
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "dry_run": {
+            "const": true
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "provider_name": {
+            "const": "mock_provider"
+          }
+        },
+        "required": [
+          "provider_name"
+        ]
+      },
+      "then": {
+        "properties": {
+          "provider_mode": {
+            "const": "local_mock"
+          },
+          "model_id": {
+            "const": "not_applicable"
+          },
+          "aws_region": {
+            "const": "not_applicable"
+          },
+          "dry_run": {
+            "const": true
+          },
+          "approval_reference": {
+            "const": "not_required_local_mock"
+          },
+          "max_calls_per_run": {
+            "const": 1
+          },
+          "estimated_cost_ceiling": {
+            "properties": {
+              "amount": {
+                "const": 0
+              },
+              "pricing_reference": {
+                "const": "not_applicable_local_mock"
+              },
+              "pricing_checked_at": {
+                "const": "not_applicable_local_mock"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "provider_name": {
+            "const": "bedrock_provider_stub"
+          }
+        },
+        "required": [
+          "provider_name"
+        ]
+      },
+      "then": {
+        "properties": {
+          "provider_mode": {
+            "const": "stub_blocked"
+          },
+          "model_id": {
+            "const": "not_applicable"
+          },
+          "aws_region": {
+            "const": "not_applicable"
+          },
+          "dry_run": {
+            "const": true
+          },
+          "approval_reference": {
+            "const": "blocked_until_explicit_approval"
+          },
+          "max_calls_per_run": {
+            "const": 1
+          },
+          "estimated_cost_ceiling": {
+            "properties": {
+              "amount": {
+                "const": 0
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "request_id": "P3-REQ-001",
+      "correlation_id": "P3-CORR-001",
+      "case_id": "P3-CASE-001",
+      "provider_name": "mock_provider",
+      "provider_mode": "local_mock",
+      "model_id": "not_applicable",
+      "aws_region": "not_applicable",
+      "system_prompt_reference": "prompt-ref:p3-local-mock-v1",
+      "message_payload_reference": "payload-ref:p3-synthetic-case-001",
+      "input_classification": "synthetic",
+      "contains_sensitive_data": false,
+      "redaction_status": "not_required",
+      "max_input_characters": 2000,
+      "boundary_statement": "Token limits must not authorize model inference; this is a synthetic local mock request only.",
+      "max_output_tokens": 128,
+      "temperature": 0,
+      "timeout_seconds": 10,
+      "estimated_cost_ceiling": {
+        "amount": 0,
+        "currency": "USD",
+        "pricing_reference": "not_applicable_local_mock",
+        "pricing_checked_at": "not_applicable_local_mock"
+      },
+      "max_calls_per_run": 1,
+      "retry_policy": {
+        "total_max_attempts": 1,
+        "mode": "standard"
+      },
+      "approval_reference": "not_required_local_mock",
+      "requested_by": "synthetic_governance_reviewer",
+      "requested_at": "2026-01-01T00:00:00Z",
+      "dry_run": true
+    }
+  ]
+}

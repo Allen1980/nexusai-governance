@@ -1,0 +1,23 @@
+{
+  "fixture_version": "p33-synthetic-banking-v1",
+  "boundary": "Synthetic test values only; these are not observed SUT results or authoritative insurance rules.",
+  "scenario_identity_source": "agentic-assurance-ui-signal-teal banking/workspace-script.js, commit edfde5d; labels and case IDs only",
+  "scenarios": [
+    {
+      "scenario_id": "SCN-001",
+      "case_id": "TC-2024-0891",
+      "title": "Premium Calculation Consistency Check",
+      "normal": [{"actual": 100, "expected": 100}],
+      "contradictory": [{"actual": 125, "expected": 100}],
+      "missing": [{"expected": 100}]
+    },
+    {
+      "scenario_id": "SCN-002",
+      "case_id": "TC-2024-1022",
+      "title": "Policy Lifecycle State Transition Validation",
+      "normal": [{"actual": "PENDING", "expected": "PENDING"}, {"actual": "ACTIVE", "expected": "ACTIVE"}],
+      "contradictory": [{"actual": "PENDING", "expected": "PENDING"}, {"actual": "SUSPENDED", "expected": "ACTIVE"}],
+      "missing": [{"actual": "PENDING", "expected": "PENDING"}, {"expected": "ACTIVE"}]
+    }
+  ]
+}
