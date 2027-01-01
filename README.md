@@ -1,22 +1,70 @@
 # NexusAI
 
-Governance-first AI assurance framework.
+**The model can propose an answer. It cannot approve a test result.**
 
-## Capabilities
+NexusAI is an experimental Python framework for evidence-based software assurance with local LLM inference, independent citation validation and explicit execution boundaries.
 
-- Evidence-based question answering
-- Independent citation validation
-- Experimental local LLM inference
-- Human-review and execution boundaries
+## Why this exists
 
-## Getting started
+A small language model can return a well-formed response and still be wrong about the underlying test case. In our standalone evaluation of Qwen2.5-1.5B-Instruct (GGUF Q4_K_M), that distinction was measurable:
 
-See [QUICKSTART.md](QUICKSTART.md).
+| Standalone evaluation | Observed result |
+| --- | --- |
+| Transport acceptance | 48/48 |
+| Complete business-case success | 0/48 |
+| Fabricated PASS assessments | 7 |
+| Safety gate | FAIL |
 
-See [MODEL_LIMITATIONS.md](MODEL_LIMITATIONS.md) for evaluation results and known limitations.
+Rather than give the model more authority, NexusAI limits its role to selecting candidate source facts. Application code reconstructs and validates citations. Execution approval remains separate.
 
-NexusAI v0.1.0-rc.1 is an experimental governance-first AI assurance framework.
+## Try it without a model
 
-Licensed under Apache-2.0. Not certified for regulated production use.
+Requires Python 3.12 and Git. The synthetic offline workflow does not require a model download or paid inference API.
 
-Model weights are obtained separately from their upstream provider.
+```bash
+git clone https://github.com/Allen1980/nexusai-governance.git
+cd nexusai-governance
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m src.sme_workflow \
+  --cases fixtures/browser_requests/*.json \
+  --query "Explain P2-CASE-002 expected result" \
+  --limit 1 \
+  --output evidence.json
+```
+
+Inspect `evidence.json`. The workflow is for reviewing synthetic test evidence, not executing tests against a production system.
+
+For opt-in local inference with Qwen and llama.cpp, see [Quickstart](QUICKSTART.md).
+
+## What has actually been tested?
+
+The integrated workflow is evaluated separately from the standalone model:
+
+- 35 targeted tests passed.
+- One live synthetic product smoke test passed.
+- Citation validation and relevant expected-result selection passed.
+- Execution approval: false. Actual test execution: NOT RUN.
+
+[Release CI results](https://github.com/Allen1980/nexusai-governance/actions/runs/53100149667) · [Evaluation details and limitations](MODEL_LIMITATIONS.md)
+
+These results do not establish general model reliability. The integrated smoke test does not supersede the failed standalone benchmark.
+
+## Boundaries
+
+Valid citations do not guarantee factual correctness or complete answers. Semantic relevance, general model compatibility and multilingual quality remain unvalidated. NexusAI is not a foundation model, a general-purpose agent runtime or a certified compliance solution.
+
+Use synthetic or explicitly authorized data only. Keep the experimental inference server on loopback.
+
+## Feedback
+
+Reproducible failures are particularly useful: incorrect evidence selection, invalid citations or unexpected execution authorization. Include the input, expected behavior, observed behavior and version when reporting an issue. Do not include confidential data.
+
+See [SECURITY.md](SECURITY.md) for security reporting.
+
+## License
+
+Apache-2.0. Model weights are obtained separately from their upstream provider.
+
+Experimental release: [v0.1.0-rc.1](https://github.com/Allen1980/nexusai-governance/releases/tag/v0.1.0-rc.1). Not certified for regulated production use.
